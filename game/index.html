@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星尘对决 · Stardust Duel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; }
+  body { min-height: 100vh; background: radial-gradient(1200px 700px at 50% -10%, #2b3a67, #0d1226 60%); color: #eef1ff; overflow-x: hidden; }
+  .stars { position: fixed; inset: 0; pointer-events: none; background-image: radial-gradient(2px 2px at 20% 30%, #fff8, transparent), radial-gradient(1.5px 1.5px at 70% 20%, #fff7, transparent), radial-gradient(2px 2px at 85% 60%, #fff6, transparent), radial-gradient(1.5px 1.5px at 40% 75%, #fff7, transparent), radial-gradient(2px 2px at 10% 85%, #fff5, transparent), radial-gradient(1.5px 1.5px at 55% 45%, #fff6, transparent); }
+  #app { position: relative; max-width: 1080px; margin: 0 auto; padding: 18px 16px 30px; }
+  .screen { display: none; } .screen.active { display: block; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: none;} }
+  h1.logo { font-size: clamp(44px, 8vw, 84px); letter-spacing: .12em; text-align: center; margin-top: 12vh;
+    background: linear-gradient(180deg,#fff,#9db8ff 55%,#5f7fe0); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 24px #4a6cff55); }
+  .sub { text-align: center; color: #aebadd; margin: 14px auto 34px; max-width: 620px; line-height: 1.8; }
+  .btn { display: inline-block; border: 0; cursor: pointer; padding: 14px 42px; border-radius: 999px; font-size: 19px; font-weight: 700;
+    color: #0d1226; background: linear-gradient(180deg,#ffe9a8,#ffc94d); box-shadow: 0 10px 28px #ffc94d44, inset 0 1px 0 #fff; transition: transform .15s; }
+  .btn:hover { transform: translateY(-2px) scale(1.02); }
+  .btn.ghost { background: #ffffff14; color: #dbe4ff; box-shadow: inset 0 0 0 1px #ffffff33; }
+  .center { text-align: center; }
+  .rules { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 40px; }
+  .rule { width: 220px; background: #ffffff0d; border: 1px solid #ffffff1f; border-radius: 16px; padding: 16px; line-height: 1.7; color: #c6d0f2; font-size: 14px; }
+  .rule b { color: #ffe9a8; display: block; margin-bottom: 6px; font-size: 16px; }
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .fighter { background: #ffffff0d; border: 1px solid #ffffff1f; border-radius: 16px; padding: 12px 16px; min-width: 240px; flex: 1; }
+  .fighter .name { font-weight: 800; font-size: 18px; display: flex; justify-content: space-between; }
+  .bar { height: 14px; background: #00000055; border-radius: 999px; margin-top: 8px; overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 999px; transition: width .5s ease; }
+  .hp-fill { background: linear-gradient(90deg,#ff5f6d,#ffc371); }
+  .hp-fill.me { background: linear-gradient(90deg,#43e97b,#38f9d7); }
+  .meta { color: #aebadd; font-size: 13px; margin-top: 6px; display: flex; gap: 14px; }
+  .table { background: linear-gradient(180deg,#ffffff10,#ffffff05); border: 1px solid #ffffff22; border-radius: 22px; padding: 18px; margin: 12px 0; min-height: 300px; }
+  .zone-label { color: #8fa0cf; font-size: 13px; letter-spacing: .2em; margin: 4px 0 10px; }
+  .hand { display: flex; gap: 12px; flex-wrap: wrap; min-height: 168px; }
+  .card { width: 128px; height: 168px; border-radius: 14px; padding: 10px; position: relative; cursor: pointer; user-select: none;
+    background: linear-gradient(160deg,#fdfdff,#dfe7ff); color: #1b2340; box-shadow: 0 10px 24px #0008; transition: transform .18s, box-shadow .18s; border: 2px solid #ffffff; }
+  .card:hover { transform: translateY(-10px) rotate(-1deg); }
+  .card.disabled { filter: grayscale(.7) brightness(.75); cursor: not-allowed; }
+  .card.disabled:hover { transform: none; }
+  .card.atk { background: linear-gradient(160deg,#fff3f0,#ffd9d2); }
+  .card.def { background: linear-gradient(160deg,#eef6ff,#cfe4ff); }
+  .card.heal { background: linear-gradient(160deg,#f0fff4,#c9f2d8); }
+  .card .cost { position: absolute; top: -10px; left: -10px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #b7d4ff, #3b6fe0); color: #fff; font-weight: 900; box-shadow: 0 4px 12px #0007; border: 2px solid #fff; }
+  .card .icon { font-size: 40px; text-align: center; margin: 12px 0 4px; }
+  .card .cname { text-align: center; font-weight: 900; font-size: 17px; }
+  .card .desc { text-align: center; color: #4a5578; font-size: 13px; line-height: 1.55; margin-top: 6px; }
+  .card .power { position: absolute; bottom: 8px; right: 10px; font-weight: 900; font-size: 20px; color: #b23b3b; }
+  .card.back { background: repeating-linear-gradient(45deg,#2b3a67,#2b3a67 10px,#22305a 10px,#22305a 20px); color: #9db8ff; display: grid; place-items: center; font-size: 34px; cursor: default; }
+  .card.back:hover { transform: none; }
+  .card.played { animation: play .45s ease; }
+  @keyframes play { 0% { transform: translateY(30px) scale(.9); opacity: 0;} 100% { transform: none; opacity: 1;} }
+  .log { background: #00000033; border: 1px solid #ffffff1a; border-radius: 14px; padding: 12px 16px; height: 92px; overflow-y: auto; color: #c6d0f2; line-height: 1.75; font-size: 14px; }
+  .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
+  .energy { font-size: 18px; font-weight: 800; color: #9db8ff; }
+  .energy .dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; margin-left: 6px; vertical-align: -2px;
+    background: radial-gradient(circle at 35% 30%, #b7d4ff, #3b6fe0); box-shadow: 0 0 10px #3b6fe0aa; }
+  .energy .dot.off { background: #ffffff22; box-shadow: none; }
+  .banner { text-align: center; font-size: clamp(38px,7vw,68px); font-weight: 900; margin-top: 16vh; letter-spacing: .1em; }
+  .banner.win { color: #ffe9a8; text-shadow: 0 8px 40px #ffc94d66; }
+  .banner.lose { color: #ff8f9d; text-shadow: 0 8px 40px #ff5f6d55; }
+  .shake { animation: shake .4s ease; }
+  @keyframes shake { 0%,100%{transform:none} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div id="app">
+  <!-- 标题屏 -->
+  <section id="screen-title" class="screen active">
+    <h1 class="logo">星尘对决</h1>
+    <p class="sub">STARDUST DUEL<br>你是一名星尘骑士，用手中的卡牌击败对面的暗影守卫。<br>每回合 3 点能量，出牌要算好账——先把对方生命打到 0 的人获胜。</p>
+    <div class="center"><button class="btn" onclick="startGame()">开始对决</button></div>
+    <div class="rules">
+      <div class="rule"><b>⚔️ 攻击牌</b>直接造成伤害，数字越大越疼，但耗能也高。</div>
+      <div class="rule"><b>🛡️ 防御牌</b>获得护盾，先抵挡伤害，护盾可以叠加。</div>
+      <div class="rule"><b>✨ 治疗牌</b>回复生命，残血时救命，满血时别浪费。</div>
+    </div>
+  </section>
+
+  <!-- 对战屏 -->
+  <section id="screen-game" class="screen">
+    <div class="hud">
+      <div class="fighter" id="foe-box">
+        <div class="name"><span>🌑 暗影守卫</span><span id="foe-hp-text"></span></div>
+        <div class="bar"><div class="hp-fill" id="foe-hp-bar"></div></div>
+        <div class="meta"><span id="foe-shield"></span><span id="foe-deck"></span></div>
+      </div>
+      <div class="fighter" id="me-box">
+        <div class="name"><span>⭐ 星尘骑士（你）</span><span id="me-hp-text"></span></div>
+        <div class="bar"><div class="hp-fill me" id="me-hp-bar"></div></div>
+        <div class="meta"><span id="me-shield"></span><span id="me-deck"></span><span id="turn-text"></span></div>
+      </div>
+    </div>
+    <div class="table">
+      <div class="zone-label">对手手牌</div>
+      <div class="hand" id="foe-hand"></div>
+      <div class="zone-label" style="margin-top:16px">你的手牌（点一张出牌）</div>
+      <div class="hand" id="me-hand"></div>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="actions">
+      <div class="energy" id="energy"></div>
+      <div>
+        <button class="btn ghost" onclick="showTitle()">认输重开</button>
+        <button class="btn" id="end-turn" onclick="endTurn()">结束回合 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结算屏 -->
+  <section id="screen-end" class="screen">
+    <div class="banner" id="end-banner"></div>
+    <p class="sub" id="end-text"></p>
+    <div class="center">
+      <button class="btn" onclick="startGame()">再来一局</button>
+      <button class="btn ghost" onclick="showTitle()">回标题</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const CARD_POOL = [
+  { name:"星尘斩", icon:"⚔️", type:"atk",  cost:1, power:5,  desc:"造成 5 点伤害", n:5 },
+  { name:"彗星拳", icon:"☄️", type:"atk",  cost:2, power:9,  desc:"造成 9 点伤害", n:4 },
+  { name:"超新星", icon:"💥", type:"atk",  cost:3, power:15, desc:"造成 15 点伤害", n:2 },
+  { name:"光盾",   icon:"🛡️", type:"def",  cost:1, power:6,  desc:"获得 6 点护盾", n:4 },
+  { name:"星环壁", icon:"🪐", type:"def",  cost:2, power:12, desc:"获得 12 点护盾", n:2 },
+  { name:"月光疗愈", icon:"🌙", type:"heal", cost:1, power:6, desc:"回复 6 点生命", n:3 },
+  { name:"星泉",   icon:"✨", type:"heal", cost:2, power:12, desc:"回复 12 点生命", n:2 },
+  { name:"流星雨", icon:"🌠", type:"atk",  cost:2, power:7,  desc:"造成 7 点伤害并抽 1 张牌", n:2, draw:1 },
+];
+let S;
+function buildDeck(){ const d=[]; CARD_POOL.forEach(c=>{ for(let i=0;i<c.n;i++) d.push({...c}); });
+  for(let i=d.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [d[i],d[j]]=[d[j],d[i]]; } return d; }
+function fighter(){ return { hp:40, maxHp:40, shield:0, deck:buildDeck(), hand:[] }; }
+function draw(f,k){ for(let i=0;i<k;i++){ if(!f.deck.length) f.deck=buildDeck(); if(f.hand.length<7) f.hand.push(f.deck.pop()); } }
+function logMsg(t){ const el=document.getElementById('log'); el.innerHTML += t + '<br>'; el.scrollTop = el.scrollHeight; }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function showTitle(){ show('screen-title'); }
+
+function startGame(){
+  S = { me: fighter(), foe: fighter(), energy: 3, turn: 1, busy: false, over: false };
+  draw(S.me, 4); draw(S.foe, 4);
+  document.getElementById('log').innerHTML = '';
+  show('screen-game');
+  logMsg('⚔️ 对决开始！你先手，点手牌出牌，能量不够就结束回合。');
+  render();
+}
+function hurt(target, dmg, who){
+  const blocked = Math.min(target.shield, dmg);
+  target.shield -= blocked; dmg -= blocked; target.hp -= dmg;
+  logMsg(`${who} 造成 ${dmg+blocked} 点伤害${blocked?`（护盾挡下 ${blocked}）`:''}，剩余生命 ${Math.max(target.hp,0)}。`);
+  const box = document.getElementById(target===S.me ? 'me-box' : 'foe-box');
+  box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+}
+function applyCard(card, actor, target, who){
+  if(card.type==='atk') hurt(target, card.power, who+' 打出「'+card.name+'」');
+  if(card.type==='def'){ actor.shield += card.power; logMsg(`${who} 打出「${card.name}」，护盾 +${card.power}（共 ${actor.shield}）。`); }
+  if(card.type==='heal'){ const h = Math.min(card.power, actor.maxHp-actor.hp); actor.hp += h; logMsg(`${who} 打出「${card.name}」，回复 ${h} 点生命（${actor.hp}/${actor.maxHp}）。`); }
+  if(card.draw) draw(actor, card.draw);
+}
+function playCard(i){
+  if(S.busy || S.over) return;
+  const card = S.me.hand[i];
+  if(card.cost > S.energy){ logMsg('⚡ 能量不够，这张牌要 ' + card.cost + ' 点。'); return; }
+  S.energy -= card.cost; S.me.hand.splice(i,1);
+  applyCard(card, S.me, S.foe, '⭐ 你');
+  render(); checkEnd();
+}
+function endTurn(){
+  if(S.busy || S.over) return;
+  S.busy = true; render();
+  logMsg('— 暗影守卫的回合 —');
+  let foeEnergy = 3;
+  const step = () => {
+    if(S.over) return;
+    // 简单 AI：残血先治疗，其次出能打出的最贵攻击牌，最后防御
+    let idx = -1;
+    if(S.foe.hp <= 12) idx = S.foe.hand.findIndex(c=>c.type==='heal' && c.cost<=foeEnergy);
+    if(idx < 0){ let best=-1; S.foe.hand.forEach((c,i)=>{ if(c.type==='atk' && c.cost<=foeEnergy && c.power>best){best=c.power;idx=i;} }); }
+    if(idx < 0) idx = S.foe.hand.findIndex(c=>c.cost<=foeEnergy);
+    if(idx < 0){ finishFoeTurn(); return; }
+    const card = S.foe.hand.splice(idx,1)[0]; foeEnergy -= card.cost;
+    applyCard(card, S.foe, S.me, '🌑 暗影守卫');
+    render();
+    if(checkEnd()) return;
+    setTimeout(step, 750);
+  };
+  setTimeout(step, 600);
+  function finishFoeTurn(){
+    draw(S.foe, 2); S.turn++; S.energy = 3; draw(S.me, 2); S.busy = false;
+    logMsg(`— 第 ${S.turn} 回合，你的能量回满，抽 2 张牌 —`);
+    render();
+  }
+}
+function checkEnd(){
+  if(S.foe.hp <= 0 || S.me.hp <= 0){
+    S.over = true;
+    const win = S.foe.hp <= 0;
+    const b = document.getElementById('end-banner');
+    b.textContent = win ? '🏆 胜利！' : '💀 败北';
+    b.className = 'banner ' + (win ? 'win' : 'lose');
+    document.getElementById('end-text').textContent = win
+      ? `你在第 ${S.turn} 回合击碎了暗影守卫，剩余生命 ${Math.max(S.me.hp,0)}。星尘骑士，名不虚传！`
+      : `你在第 ${S.turn} 回合倒下了。暗影守卫还剩 ${Math.max(S.foe.hp,0)} 点生命——调整出牌节奏，再战一次吧。`;
+    setTimeout(()=>show('screen-end'), 900);
+    return true;
+  }
+  return false;
+}
+function cardHTML(card, i){
+  const dis = (card.cost > S.energy || S.busy) ? ' disabled' : '';
+  return `<div class="card ${card.type}${dis} played" onclick="playCard(${i})">
+    <div class="cost">${card.cost}</div><div class="icon">${card.icon}</div>
+    <div class="cname">${card.name}</div><div class="desc">${card.desc}</div>
+    <div class="power">${card.power}</div></div>`;
+}
+function render(){
+  const set = (id,v)=>document.getElementById(id).textContent=v;
+  set('foe-hp-text', Math.max(S.foe.hp,0)+' / '+S.foe.maxHp);
+  set('me-hp-text', Math.max(S.me.hp,0)+' / '+S.me.maxHp);
+  document.getElementById('foe-hp-bar').style.width = Math.max(S.foe.hp,0)/S.foe.maxHp*100+'%';
+  document.getElementById('me-hp-bar').style.width = Math.max(S.me.hp,0)/S.me.maxHp*100+'%';
+  set('foe-shield','🛡️ 护盾 '+S.foe.shield); set('me-shield','🛡️ 护盾 '+S.me.shield);
+  set('foe-deck','🂠 牌库 '+S.foe.deck.length); set('me-deck','🂠 牌库 '+S.me.deck.length);
+  set('turn-text','第 '+S.turn+' 回合');
+  document.getElementById('foe-hand').innerHTML = S.foe.hand.map(()=>'<div class="card back">✦</div>').join('') || '<span style="color:#8fa0cf">（无手牌）</span>';
+  document.getElementById('me-hand').innerHTML = S.me.hand.map(cardHTML).join('') || '<span style="color:#8fa0cf">（无手牌，结束回合抽牌）</span>';
+  document.getElementById('energy').innerHTML = '⚡ 能量 ' + S.energy + '/3' +
+    [0,1,2].map(i=>`<span class="dot${i<S.energy?'':' off'}"></span>`).join('');
+  document.getElementById('end-turn').disabled = S.busy;
+  document.getElementById('end-turn').style.opacity = S.busy ? .5 : 1;
+}
+</script>
+</body>
+</html>
